@@ -1,0 +1,1703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RAMAYANA — The Eternal Story</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Cormorant+Garamond:ital,wght@0,300;1,300&display=swap" rel="stylesheet">
+<style>
+    
+/* ─── RESET ─── */
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --gold:#d4af37;--gold2:#f7e67a;--saffron:#ff9933;
+  --crimson:#8b0000;--navy:#04060e;--light:#fdfbf3;
+}
+
+html,body{
+  width:100%;
+  overflow-x:hidden;
+}
+
+body{
+  font-family:'Cinzel',serif;
+  color:var(--light);
+  -webkit-font-smoothing:antialiased;
+  background-color: var(--navy); 
+}
+
+/* ─── DYNAMIC BACKGROUND SYSTEM (OPTIMIZED) ─── */
+#bg-container {
+  position: fixed;
+  inset: 0;
+  z-index: -2; 
+  background-color: var(--navy);
+  pointer-events: none;
+}
+.bg-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background-size: cover;
+  background-position: center;
+  opacity: 0;
+  visibility: hidden; /* Critical for performance: removes invisible HD images from paint cycle */
+  transform: scale(1) translateZ(0);
+  transition: opacity 1s cubic-bezier(0.4, 0, 0.2, 1), transform 25s linear, visibility 1s;
+  will-change: opacity, transform; 
+}
+.bg-layer.active {
+  opacity: 0.35;
+  visibility: visible;
+  transform: scale(1.1) translateZ(0);
+}
+
+/* ─── PRELOADER ─── */
+#loader{
+  position:fixed;inset:0;z-index:9999;background:var(--navy);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.8rem;
+  transition:opacity .8s ease,visibility .8s ease;
+}
+#loader.hidden{opacity:0;visibility:hidden;pointer-events:none;}
+#loader-om{
+  font-size:clamp(4rem,10vw,7rem);color:var(--gold);
+  text-shadow:0 0 60px rgba(212,175,55,.8),0 0 120px rgba(212,175,55,.4);
+  animation:omPulse 2s ease-in-out infinite;
+}
+@keyframes omPulse{0%,100%{transform:scale(1);opacity:.8;}50%{transform:scale(1.08);opacity:1;}}
+#loader-label{font-size:clamp(.6rem,1.5vw,.85rem);letter-spacing:.7em;color:rgba(212,175,55,.55);}
+#loader-track{width:min(260px,60vw);height:1px;background:rgba(212,175,55,.12);position:relative;overflow:hidden;}
+#loader-fill{position:absolute;inset:0;width:0%;background:linear-gradient(90deg,transparent,var(--gold),var(--gold2));box-shadow:0 0 10px var(--gold);transition:width .04s linear;}
+#loader-num{font-size:.7rem;letter-spacing:.3em;color:rgba(212,175,55,.6);}
+
+/* ─── THREE.JS CANVAS ─── */
+#c{position:fixed;top:0;left:0;width:100vw;height:100vh;display:block;z-index:0;}
+
+/* ─── SCROLL DRIVER ─── */
+#driver{position:relative;z-index:1;pointer-events:none;}
+
+/* ─── PROGRESS BAR ─── */
+#progress{
+  position:fixed;top:0;left:0;height:2px;width:0%;z-index:8000;
+  background:linear-gradient(90deg,var(--crimson),var(--gold),var(--saffron));
+  box-shadow:0 0 8px var(--gold);pointer-events:none;transition:width .08s linear;
+}
+
+/* ─── NAV ─── */
+#nav{
+  position:fixed;top:0;left:0;right:0;z-index:7500;
+  padding:1.5rem 3rem;display:flex;justify-content:space-between;align-items:center;
+  background:linear-gradient(to bottom,rgba(4,6,14,.7),transparent);
+  pointer-events:none;
+}
+#nav-logo{font-size:.85rem;letter-spacing:.6em;color:var(--gold);
+  opacity:0;transition:opacity .5s;text-shadow:0 0 20px rgba(212,175,55,.4);}
+#nav-logo.on{opacity:1;}
+#nav-chapter{font-size:.6rem;letter-spacing:.4em;color:rgba(212,175,55,.5);text-align:right;}
+
+/* ─── HUD DOTS ─── */
+#hud{
+  position:fixed;right:1.8rem;top:50%;transform:translateY(-50%);
+  z-index:7500;display:flex;flex-direction:column;gap:.55rem;pointer-events:none;
+}
+.hd{width:4px;height:4px;border-radius:50%;background:rgba(212,175,55,.2);transition:all .3s;}
+.hd.on{background:var(--gold);transform:scale(1.8);box-shadow:0 0 8px var(--gold);}
+
+/* ─── OVERLAY TEXT SYSTEM & ANIMATION SEQUENCE ─── */
+#overlay{
+  position:fixed;inset:0;z-index:5000;
+  display:flex;align-items:center;justify-content:center;
+  pointer-events:none;
+}
+.slide{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:0 clamp(1rem,5vw,4rem);
+  opacity:0; 
+  transition:opacity .7s ease; 
+  pointer-events:none;
+}
+.slide.visible{opacity:1;pointer-events:auto;}
+.slide.exit{opacity:0;}
+
+/* HERO VIDEO CSS */
+.hero-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -1; 
+  opacity: 0.6; 
+  pointer-events: none;
+  transform: scale(1);
+  transition: transform 25s linear;
+}
+.slide.visible .hero-video {
+  transform: scale(1.1);
+}
+
+/* Typography and Sequential Animations */
+.s-tag{
+  font-size:clamp(.55rem,.9vw,.7rem);letter-spacing:.8em;
+  color:rgba(212,175,55,.75);margin-bottom:1.6rem;text-transform:uppercase;
+  opacity: 0;
+  transition: opacity 1s ease;
+}
+.slide.visible .s-tag {
+  opacity: 1;
+  transition-delay: 1.2s;
+}
+
+.s-title{
+  font-size:clamp(2rem,6vw,7rem);font-weight:900;line-height:1.04;
+  text-transform:uppercase;letter-spacing:.05em;
+  background:linear-gradient(135deg,#f7e67a 0%,#d4af37 45%,#ff9933 80%,#d4af37 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  filter:drop-shadow(0 4px 24px rgba(212,175,55,.35));
+  margin-bottom:1.2rem;max-width:900px;
+  
+  clip-path: polygon(-10% 100%, 110% 100%, 110% 100%, -10% 100%);
+  transform: translateY(20px);
+  opacity: 0;
+  transition: clip-path 1.2s cubic-bezier(0.16, 1, 0.3, 1), transform 1.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 1.2s ease;
+}
+.slide.visible .s-title {
+  clip-path: polygon(-10% -30%, 110% -30%, 110% 130%, -10% 130%);
+  transform: translateY(0);
+  opacity: 1;
+  transition-delay: 0.2s; 
+}
+.s-title.big{font-size:clamp(3rem,9vw,10rem);letter-spacing:.1em;}
+.s-title.huge{font-size:clamp(2.5rem,8vw,9rem);}
+
+.s-hr{
+  width:50px;height:1px;
+  background:linear-gradient(90deg,transparent,var(--gold),transparent);
+  margin:.6rem auto 1.4rem;
+  
+  transform: scaleX(0);
+  opacity: 0;
+  transform-origin: center;
+  transition: transform 0.8s ease, opacity 0.8s ease;
+}
+.slide.visible .s-hr {
+  transform: scaleX(1);
+  opacity: .65;
+  transition-delay: 0.8s;
+}
+
+.s-body{
+  font-family:'Cormorant Garamond',serif;font-style:italic;font-weight:300;
+  font-size:clamp(.9rem,1.5vw,1.3rem);letter-spacing:.1em;line-height:1.8;
+  color:rgba(253,251,243,.72);max-width:640px;
+  opacity: 0;
+  transition: opacity 1s ease;
+}
+.s-quote{
+  font-size:clamp(1.2rem,2.8vw,2.6rem);font-weight:700;
+  letter-spacing:.04em;line-height:1.3;max-width:800px;
+  opacity: 0;
+  transition: opacity 1s ease;
+}
+.s-quote span{color:var(--gold);-webkit-text-fill-color:var(--gold);}
+
+.slide.visible .s-body, .slide.visible .s-quote {
+  opacity: 1;
+  transition-delay: 1.6s;
+}
+
+/* ─── CTA BUTTON ─── */
+.cta{
+  margin-top:2.8rem;padding:1rem 3rem;background:transparent;
+  border:1px solid var(--gold);color:var(--gold);
+  font-family:'Cinzel',serif;font-size:.78rem;letter-spacing:.3em;
+  text-transform:uppercase;cursor:pointer;pointer-events:auto;
+  position:relative;overflow:hidden;
+  
+  opacity: 0;
+  transition: opacity 1s ease, background .35s, color .35s, box-shadow .35s;
+}
+.slide.visible .cta {
+  opacity: 1;
+  transition-delay: 2.0s;
+}
+.cta::before{
+  content:'';position:absolute;inset:0;background:var(--gold);
+  transform:scaleX(0);transform-origin:left;transition:transform .35s;z-index:-1;
+}
+.cta:hover::before{transform:scaleX(1);}
+.cta:hover{color:var(--navy);box-shadow:0 0 30px rgba(212,175,55,.5);}
+
+@media(max-width:768px){
+  #nav{padding:1rem 1.5rem;}
+  #hud{display:none;}
+  .s-title{font-size:clamp(1.8rem,8vw,3.5rem)!important;}
+  .s-body{font-size:.85rem;}
+}
+</style>
+</head>
+<body>
+
+<div id="bg-container">
+  <div class="bg-layer active" style="background-image: url('Gemini_Generated_Image_5wsitq5wsitq5wsi.png');"></div>
+  <div class="bg-layer" style="background-image: url('1.png');"></div>
+  <div class="bg-layer" style="background-image: url('2.jpeg');"></div>
+  <div class="bg-layer" style="background-image: url('3.png');"></div>
+  <div class="bg-layer" style="background-image: url('4.png');"></div>
+  <div class="bg-layer" style="background-image: url('5.png');"></div>
+  <div class="bg-layer" style="background-image: url('6.png');"></div>
+  <div class="bg-layer" style="background-image: url('7.1.png');"></div>
+  <div class="bg-layer" style="background-image: url('8.jpeg');"></div>
+  <div class="bg-layer" style="background-image: url('9.jpeg');"></div>
+  <div class="bg-layer" style="background-image: url('10.jpeg');"></div>
+  <div class="bg-layer" style="background-image: url('11.jpeg');"></div>
+  <div class="bg-layer" style="background-image: url('12.jpeg');"></div>
+  <div class="bg-layer" style="background-image: url('13.jpeg');"></div>
+  <div class="bg-layer" style="background-image: url('14.jpeg');"></div>
+  <div class="bg-layer" style="background-image: url('15.jpeg');"></div>
+  <div class="bg-layer" style="background-image: url('16.png');"></div>
+  <div class="bg-layer" style="background-image: url('17.jpeg');"></div>
+  <div class="bg-layer" style="background-image: url('18.jpeg');"></div>
+  <div class="bg-layer" style="background-image: url('19.jpeg');"></div>
+  <div class="bg-layer" style="background-image: url('20.jpeg');"></div>
+  <div class="bg-layer" style="background-image: url('21.png');"></div>
+  <div class="bg-layer" style="background-image: url('photo_22_epilogue.jpg');"></div>
+</div>
+
+<div id="loader">
+  <div id="loader-om">ॐ</div>
+  <div id="loader-label">Ramayana — The Eternal Story</div>
+  <div id="loader-track"><div id="loader-fill"></div></div>
+  <div id="loader-num">0%</div>
+</div>
+
+<div id="progress"></div>
+
+<nav id="nav">
+  <div id="nav-logo">RAMAYANA</div>
+  <div id="nav-chapter"></div>
+</nav>
+
+<div id="hud"></div>
+
+<canvas id="c"></canvas>
+
+<div id="driver" style="height:2800vh"></div>
+
+<div id="overlay">
+
+  <div class="slide" data-slide="0">
+    <video class="hero-video" autoplay muted loop playsinline>
+        <source src="videos/The_Divine_Cosmic_Hero_Ch.mp4" type="video/mp4">
+    </video>
+    <div class="s-tag">The Epic of All Epics</div>
+    <div class="s-title big">RAMAYANA</div>
+    <div class="s-hr"></div>
+    <div class="s-body">The Eternal Story of Dharma, Courage,<br>Sacrifice and Destiny.</div>
+    <button class="cta" id="begin-btn">Begin The Journey ↓</button>
+  </div>
+
+  <div class="slide" data-slide="1">
+    <div class="s-tag">Chapter I</div>
+    <div class="s-title">WHEN EVIL<br>RULED THE EARTH</div>
+    <div class="s-hr"></div>
+    <div class="s-body">The gods trembled. Ravana's reign of darkness spread across all three worlds. In desperation, they sought Lord Vishnu — the only one who could restore the eternal balance.</div>
+  </div>
+
+  <div class="slide" data-slide="2">
+    <div class="s-tag">Chapter II</div>
+    <div class="s-title">THE DIVINE<br>PRINCES ARE BORN</div>
+    <div class="s-hr"></div>
+    <div class="s-body">Ayodhya rejoiced as heaven descended upon earth. Rama, Lakshmana, Bharata, Shatrughna — four stars born from one light, destined to illuminate the world forever.</div>
+  </div>
+
+  <div class="slide" data-slide="3">
+    <div class="s-tag">Chapter III</div>
+    <div class="s-title">THE CALL<br>OF DESTINY</div>
+    <div class="s-hr"></div>
+    <div class="s-body">Sage Vishvamitra arrived with unspoken urgency. He asked for the young prince — not the armies of Ayodhya — for only Rama could protect the sacred fire from demons.</div>
+  </div>
+
+  <div class="slide" data-slide="4">
+    <div class="s-tag">Chapter IV</div>
+    <div class="s-title">THE DIVINE BOW</div>
+    <div class="s-hr"></div>
+    <div class="s-body">In the Grand Court of Mithila, kings and warriors had failed for generations. Then Rama stepped forward — and with a single breath, Lord Shiva's mighty Pinaka shattered.</div>
+  </div>
+
+  <div class="slide" data-slide="5">
+    <div class="s-tag">Chapter V</div>
+    <div class="s-title">THE SACRED<br>WEDDING</div>
+    <div class="s-hr"></div>
+    <div class="s-body">Sita placed the garland of gold around Rama's neck as the sacred fire bore witness. A union blessed by every god in every heaven — the meeting of two eternal destinies.</div>
+  </div>
+
+  <div class="slide" data-slide="6">
+    <div class="s-tag">Chapter VI</div>
+    <div class="s-title">THE ROYAL<br>INTRIGUE</div>
+    <div class="s-hr"></div>
+    <div class="s-body">Kaikeyi's whisper in the dark changed everything. Two boons, long forgotten, now demanded. Rama's coronation became Rama's exile — and a kingdom's greatest sorrow began.</div>
+  </div>
+
+  <div class="slide" data-slide="7">
+    <div class="s-tag">Chapter VII</div>
+    <div class="s-title">INTO THE<br>WILDERNESS</div>
+    <div class="s-hr"></div>
+    <div class="s-body">He removed his royal robes without a word, choosing bark cloth and forest paths over a throne. Duty before desire. Truth before comfort. This is what made him God.</div>
+  </div>
+
+  <div class="slide" data-slide="8">
+    <div class="s-tag">Chapter VIII</div>
+    <div class="s-title">THE GOLDEN DEER</div>
+    <div class="s-hr"></div>
+    <div class="s-body">It moved like liquid sunlight through the trees — too beautiful, too perfect. Maya's most magnificent illusion. And in chasing it, Sita was taken from the world.</div>
+  </div>
+
+  <div class="slide" data-slide="9">
+    <div class="s-tag">Chapter IX</div>
+    <div class="s-title">SACRIFICE<br>OF JATAYU</div>
+    <div class="s-hr"></div>
+    <div class="s-body">Old, wounded, outnumbered — Jatayu fought Ravana alone in the sky. His wings were severed. Yet he did not fall in defeat. He fell in glory.</div>
+  </div>
+
+  <div class="slide" data-slide="10">
+    <div class="s-tag">Chapter X</div>
+    <div class="s-title">THE SEARCH<br>BEGINS</div>
+    <div class="s-hr"></div>
+    <div class="s-body">Forests, mountains, rivers — every corner of the world was searched. Love does not give up. Love does not rest. Rama's anguish became his greatest weapon.</div>
+  </div>
+
+  <div class="slide" data-slide="11">
+    <div class="s-tag">Chapter XI</div>
+    <div class="s-title">MEETING<br>THE HANUMAN</div>
+    <div class="s-hr"></div>
+    <div class="s-body">In the forest of Kishkindha, Hanuman knelt before Rama — and the course of the cosmos shifted. The alliance that would shake Lanka was born.</div>
+  </div>
+
+  <div class="slide" data-slide="12">
+    <div class="s-tag">Chapter XII</div>
+    <div class="s-title">THE ALLIANCE</div>
+    <div class="s-hr"></div>
+    <div class="s-body">Millions of Vanaras raised their fists to the sky. Mountains trembled as the army of righteousness assembled. They needed no weapons of metal — only devotion and the name of Rama.</div>
+  </div>
+
+  <div class="slide" data-slide="13">
+    <div class="s-tag">Chapter XIII</div>
+    <div class="s-title huge">HE IS THE SKY</div>
+    <div class="s-hr"></div>
+    <div class="s-body">Hanuman stood at the edge of the world, inhaled the universe into his chest, and leaped. He did not cross the ocean — the ocean parted before his devotion.</div>
+  </div>
+
+  <div class="slide" data-slide="14">
+    <div class="s-tag">Chapter XIV</div>
+    <div class="s-title">ASHOKA VATIKA </div>
+    <div class="s-hr"></div>
+    <div class="s-body">In the shadow of Lanka, under the Ashoka trees, a light still burned. Sita — unbroken, undefeated, incandescent in her resolve — held Rama's ring and refused to let hope die.</div>
+  </div>
+
+  <div class="slide" data-slide="15">
+    <div class="s-tag">Chapter XV</div>
+    <div class="s-title">THE BURNING<br>OF LANKA</div>
+    <div class="s-hr"></div>
+    <div class="s-body">They tied fire to his tail — but fire cannot harm one who carries God in his heart. Hanuman rose, and golden, invincible Lanka was reduced to ash by the flame of devotion.</div>
+  </div>
+
+  <div class="slide" data-slide="16">
+    <div class="s-tag">Chapter XVI</div>
+    <div class="s-title">RAM SETU —<br>FAITH BUILDS THE IMPOSSIBLE</div>
+    <div class="s-hr"></div>
+    <div class="s-body">Stones floated because they bore Rama's name. Faith does not ask if something is possible — only if it must be done. The bridge across the impossible sea was built.</div>
+  </div>
+
+  <div class="slide" data-slide="17">
+    <div class="s-tag">Chapter XVII</div>
+    <div class="s-title">THE SIEGE<br>OF LANKA</div>
+    <div class="s-hr"></div>
+    <div class="s-body">The War of Dharma had begun. Arrows like lightning, roars like thunder. The greatest battlefield the world had ever seen — and the greatest cause ever fought for.</div>
+  </div>
+
+  <div class="slide" data-slide="18">
+    <div class="s-tag">Chapter XVIII</div>
+    <div class="s-title">THE FALL<br>OF RAVANA</div>
+    <div class="s-hr"></div>
+    <div class="s-body">Ten heads. Twenty arms. Immeasurable power. Yet arrogance was his only weakness. Rama's Brahmastra found the one truth Ravana had forgotten — Dharma always wins.</div>
+  </div>
+
+  <div class="slide" data-slide="19">
+    <div class="s-tag">Chapter XIX</div>
+    <div class="s-title">RETURN TO<br>AYODHYA</div>
+    <div class="s-hr"></div>
+    <div class="s-body">A million diyas lit the path home. The Pushpak Vimana descended through a sky full of flowers from the gods. Fourteen years of darkness ended in one blazing eternal evening.</div>
+  </div>
+
+  <div class="slide" data-slide="20">
+    <div class="s-tag">Chapter XX</div>
+    <div class="s-title">THE CORONATION<br>— RAM RAJYA</div>
+    <div class="s-hr"></div>
+    <div class="s-body">The crown descended upon Rama's head — and the universe exhaled. This was Ram Rajya: a reign where every soul found its purpose. The golden age the world had waited for.</div>
+  </div>
+
+  <div class="slide" data-slide="21">
+    <div class="s-quote">"<span>Dharma</span> Protects<br>Those Who Protect Dharma"</div>
+    <div class="s-hr" style="margin:2rem auto;"></div>
+    <div class="s-quote" style="font-size:clamp(1rem,2.2vw,2rem);">"<span>Truth</span> Always Triumphs&nbsp;·&nbsp;<span>Duty</span> Before Desire"</div>
+  </div>
+
+  <div class="slide" data-slide="22">
+    <div class="s-tag">The Eternal Story</div>
+    <div class="s-title big">RAMAYANA</div>
+    <div class="s-hr"></div>
+    <div class="s-body" style="color:var(--gold);font-style:normal;letter-spacing:.22em;">Dharma Protects Those Who Protect Dharma</div>
+    <button class="cta" id="replay-btn" style="margin-top:2.5rem;">Explore The Legend Again</button>
+  </div>
+
+</div>
+
+<audio id="bgMusic" loop>
+    <source src="song.mpeg" type="audio/mpeg">
+</audio>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   RAMAYANA 3D — Full WebGL Motion Experience (HIGHLY OPTIMIZED)
+   Fixes Implemented:
+   · Added global Geometry and Material caching to drop draw calls
+   · Prevents memory leaks by reusing standard shapes
+   · CSS 'visibility: hidden' prevents background DOM paint bottleneck
+═══════════════════════════════════════════════════════════════ */
+
+// ── SCENE SETUP ─────────────────────────────────────────────
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.setClearColor(0x04060e, 0);
+renderer.shadowMap.enabled = false;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x04060e, 0.012);
+
+const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 3000);
+camera.position.set(0, 0, 0);
+
+// ── CONSTANTS ───────────────────────────────────────────────
+const ZONES      = 23;          
+const Z_SPAN     = 100;         
+const TOTAL_Z    = -(ZONES - 1) * Z_SPAN;
+
+const COL = {
+  gold:    new THREE.Color(0xd4af37),
+  gold2:   new THREE.Color(0xf7e67a),
+  saffron: new THREE.Color(0xff9933),
+  crimson: new THREE.Color(0x8b0000),
+  blood:   new THREE.Color(0x5a0000),
+  navy:    new THREE.Color(0x06091a),
+  sky:     new THREE.Color(0x0d2050),
+  forest:  new THREE.Color(0x0d3d1a),
+  white:   new THREE.Color(0xfdfbf3),
+  ember:   new THREE.Color(0xff5500),
+  orange:  new THREE.Color(0xff7700),
+};
+
+// ── UTILITIES & CACHING (THE PERFORMANCE FIX) ───────────────
+const rnd  = (a, b) => a + (b - a) * Math.random();
+const rndI = (a, b) => Math.floor(rnd(a, b + 1));
+const lerp = (a, b, t) => a + (b - a) * t;
+
+let activeZoneGroup = scene;
+
+// Memory Caches to prevent memory inflation
+const matCache = {};
+const geoCache = {};
+
+function getMat(col, opacity = 1, wireframe = false, blending = THREE.NormalBlending) {
+  const key = `${col.getHexString()}_${opacity}_${wireframe}_${blending}`;
+  if (!matCache[key]) {
+    matCache[key] = new THREE.MeshBasicMaterial({
+      color: col, transparent: true, opacity, wireframe, blending
+    });
+  }
+  return matCache[key];
+}
+
+function getPtMat(col, size = 0.3, opacity = 0.7, add = true) {
+  const key = `pt_${col.getHexString()}_${size}_${opacity}_${add}`;
+  if (!matCache[key]) {
+    matCache[key] = new THREE.PointsMaterial({
+      color: col, size, transparent: true, opacity,
+      blending: add ? THREE.AdditiveBlending : THREE.NormalBlending,
+      depthWrite: false, sizeAttenuation: true,
+    });
+  }
+  return matCache[key];
+}
+
+function ptCloud(N, col, spread, z, size = 0.3, op = 0.7) {
+  N = Math.floor(N * 0.45); 
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    pos[i*3]   = rnd(-spread, spread);
+    pos[i*3+1] = rnd(-spread * 0.55, spread * 0.55);
+    pos[i*3+2] = z + rnd(-spread * 0.35, spread * 0.35);
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const pts = new THREE.Points(geo, getPtMat(col, size, op));
+  activeZoneGroup.add(pts);
+  return pts;
+}
+
+function ring(col, R, tube, seg, z, opacity = 0.45) {
+  const geoKey = `ring_${R}_${tube}_${seg}`;
+  if (!geoCache[geoKey]) geoCache[geoKey] = new THREE.TorusGeometry(R, tube, 6, seg);
+  const m = new THREE.Mesh(geoCache[geoKey], getMat(col, opacity, true));
+  m.position.z = z;
+  activeZoneGroup.add(m);
+  return m;
+}
+
+function sphere(col, r, z, x = 0, y = 0, wire = false, op = 0.5) {
+  const geoKey = `sphere_${r}_${wire}`;
+  if (!geoCache[geoKey]) geoCache[geoKey] = new THREE.SphereGeometry(r, wire ? 8 : 6, wire ? 8 : 6);
+  const m = new THREE.Mesh(geoCache[geoKey], getMat(col, op, wire));
+  m.position.set(x, y, z);
+  activeZoneGroup.add(m);
+  return m;
+}
+
+function box(col, w, h, d, z, x, y, op = 0.5) {
+  const geoKey = `box_${w}_${h}_${d}`;
+  if (!geoCache[geoKey]) geoCache[geoKey] = new THREE.BoxGeometry(w, h, d);
+  const m = new THREE.Mesh(geoCache[geoKey], getMat(col, op));
+  m.position.set(x, y, z);
+  activeZoneGroup.add(m);
+  return m;
+}
+
+function cyl(col, rT, rB, h, z, x = 0, y = 0, op = 0.4) {
+  const geoKey = `cyl_${rT}_${rB}_${h}`;
+  if (!geoCache[geoKey]) geoCache[geoKey] = new THREE.CylinderGeometry(rT, rB, h, 5);
+  const m = new THREE.Mesh(geoCache[geoKey], getMat(col, op));
+  m.position.set(x, y, z);
+  activeZoneGroup.add(m);
+  return m;
+}
+
+function firePts(N, z, spread = 12) {
+  N = Math.floor(N * 0.5); 
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(N * 3);
+  const col = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    pos[i*3]   = rnd(-spread, spread);
+    pos[i*3+1] = rnd(-4, 10);
+    pos[i*3+2] = z + rnd(-spread * 0.4, spread * 0.4);
+    const t    = Math.random();
+    col[i*3]   = 1;
+    col[i*3+1] = t * 0.45;
+    col[i*3+2] = 0;
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color',    new THREE.BufferAttribute(col, 3));
+  const mat = new THREE.PointsMaterial({
+    size: 0.5, vertexColors: true, transparent: true, opacity: 0.8,
+    blending: THREE.AdditiveBlending, depthWrite: false,
+  });
+  const pts = new THREE.Points(geo, mat);
+  activeZoneGroup.add(pts);
+  return pts;
+}
+
+function grp() { const g = new THREE.Group(); activeZoneGroup.add(g); return g; }
+
+// ── GLOBAL STAR FIELD ─────────────────────────────────────
+const starGeo = new THREE.BufferGeometry();
+const starPos = new Float32Array(2000 * 3); 
+for (let i = 0; i < 2000; i++) {
+  starPos[i*3]   = rnd(-800, 800);
+  starPos[i*3+1] = rnd(-400, 400);
+  starPos[i*3+2] = rnd(-2500, 50);
+}
+starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+scene.add(new THREE.Points(starGeo, getPtMat(COL.white, 0.5, 0.5)));
+
+const mwGeo = new THREE.BufferGeometry();
+const mwPos = new Float32Array(1000 * 3); 
+for (let i = 0; i < 1000; i++) {
+  const t = (i / 1000) * Math.PI * 2;
+  mwPos[i*3]   = rnd(-400, 400);
+  mwPos[i*3+1] = Math.sin(t * 3) * rnd(10, 60) * 0.4 + rnd(-20, 20);
+  mwPos[i*3+2] = rnd(-2500, 50);
+}
+mwGeo.setAttribute('position', new THREE.BufferAttribute(mwPos, 3));
+scene.add(new THREE.Points(mwGeo, getPtMat(COL.sky, 0.4, 0.25)));
+
+// ══════════════════════════════════════════════════════════
+//  ZONE DEFINITIONS — Grouped for culling
+// ══════════════════════════════════════════════════════════
+const zones = [];
+function Z(i) { return -i * Z_SPAN; } 
+
+// ── ZONE 0: HERO ────────────────────────────────────────
+activeZoneGroup = new THREE.Group(); scene.add(activeZoneGroup);
+(function() {
+  const z = Z(0);
+  const cloud1 = ptCloud(2200, COL.gold,  28, z, 0.22, 0.65);
+  const cloud2 = ptCloud( 800, COL.gold2, 18, z, 0.14, 0.45);
+  const cloud3 = ptCloud( 400, COL.saffron, 12, z, 0.18, 0.35);
+  const t1 = ring(COL.gold,   9, 0.08, 80, z, 0.5);
+  const t2 = ring(COL.saffron,13, 0.06, 80, z, 0.35);
+  const t3 = ring(COL.gold2,  6, 0.1,  60, z, 0.4);
+  t3.position.y = 2;
+  zones.push({ group: activeZoneGroup, clouds:[cloud1,cloud2,cloud3], tori:[t1,t2,t3],
+    tick(t) {
+      t1.rotation.y += 0.004; t1.rotation.x  = Math.sin(t*0.3)*0.2;
+      t2.rotation.z += 0.003; t2.rotation.y += 0.002;
+      t3.rotation.x += 0.005; t3.rotation.z  = Math.sin(t*0.4)*0.15;
+      cloud1.rotation.y = t * 0.015;
+    }
+  });
+})();
+
+// ── ZONE 1: EVIL RULES ──────────────────────────────────
+activeZoneGroup = new THREE.Group(); scene.add(activeZoneGroup);
+(function() {
+  const z = Z(1);
+  const c1 = ptCloud(1400, COL.crimson, 20, z, 0.3,  0.65);
+  const c2 = ptCloud( 500, COL.blood,   12, z, 0.2,  0.4);
+  const c3 = ptCloud( 300, COL.saffron, 8,  z, 0.22, 0.3);
+  const ch = grp();
+  
+  if(!geoCache['z1_ring']) geoCache['z1_ring'] = new THREE.TorusGeometry(7, 0.12, 6, 48);
+  const chRing = new THREE.Mesh(geoCache['z1_ring'], getMat(COL.crimson, 0.4, true));
+  ch.add(chRing);
+  
+  if(!geoCache['z1_cyl']) geoCache['z1_cyl'] = new THREE.CylinderGeometry(0.06, 0.06, 14, 4);
+  const spikeMat = getMat(COL.blood, 0.3);
+  for (let i = 0; i < 10; i++) {
+    const s = new THREE.Mesh(geoCache['z1_cyl'], spikeMat);
+    s.rotation.z = (i / 10) * Math.PI * 2;
+    ch.add(s);
+  }
+  ch.position.z = z;
+  
+  const shards = [];
+  if(!geoCache['z1_tet']) geoCache['z1_tet'] = new THREE.TetrahedronGeometry(1);
+  const tetMat = getMat(COL.crimson, 0.45, true);
+  for (let i = 0; i < 20; i++) {
+    const m = new THREE.Mesh(geoCache['z1_tet'], tetMat);
+    m.scale.setScalar(rnd(0.3, 1.2));
+    m.position.set(rnd(-12, 12), rnd(-6, 6), z + rnd(-6, 6));
+    m.userData.rv = new THREE.Vector3(rnd(-0.02, 0.02), rnd(-0.02, 0.02), rnd(-0.02, 0.02));
+    activeZoneGroup.add(m);
+    shards.push(m);
+  }
+  zones.push({ group: activeZoneGroup, clouds:[c1,c2,c3],
+    tick(t) {
+      ch.rotation.z -= 0.006;
+      ch.rotation.x  = Math.sin(t * 0.5) * 0.1;
+      shards.forEach(s => {
+        s.rotation.x += s.userData.rv.x;
+        s.rotation.y += s.userData.rv.y;
+        s.rotation.z += s.userData.rv.z;
+        s.position.y += Math.sin(t * 1.5 + s.position.x) * 0.003;
+      });
+      c1.rotation.y = t * 0.02;
+    }
+  });
+})();
+
+// ── ZONE 2: PRINCES BORN ────────────────────────────────
+activeZoneGroup = new THREE.Group(); scene.add(activeZoneGroup);
+(function() {
+  const z = Z(2);
+  const c1 = ptCloud(1600, COL.gold,  22, z, 0.2,  0.62);
+  const c2 = ptCloud( 600, COL.white, 14, z, 0.12, 0.35);
+  const orbs = [];
+  const positions = [[-3.5,2],[3.5,2],[-3.5,-2],[3.5,-2]];
+  positions.forEach(([x, y]) => {
+    const o = sphere(COL.gold2, 0.7, z, x, y, false, 0.5);
+    const halo = ring(COL.gold, 1.2, 0.04, 32, z, 0.3);
+    halo.position.set(x, y, z);
+    o.userData.ox = x; o.userData.oy = y;
+    orbs.push({ o, halo });
+  });
+  const lotusG = grp();
+  if(!geoCache['z2_cone']) geoCache['z2_cone'] = new THREE.ConeGeometry(0.5, 2.5, 4);
+  const coneMat = getMat(COL.gold, 0.28);
+  for (let i = 0; i < 16; i++) {
+    const a  = (i / 16) * Math.PI * 2;
+    const m  = new THREE.Mesh(geoCache['z2_cone'], coneMat);
+    m.position.set(Math.cos(a) * 6, Math.sin(a) * 6, z + rnd(-0.5, 0.5));
+    m.rotation.set(rnd(-0.4, 0.4), a + Math.PI * 0.5, rnd(-0.4, 0.4));
+    lotusG.add(m);
+  }
+  zones.push({ group: activeZoneGroup, clouds:[c1,c2],
+    tick(t) {
+      lotusG.rotation.y += 0.004;
+      orbs.forEach(({ o, halo }, idx) => {
+        const phase = idx * Math.PI * 0.5;
+        o.position.y = o.userData.oy + Math.sin(t * 1.1 + phase) * 0.4;
+        halo.position.y = o.position.y;
+        halo.rotation.z += 0.01;
+      });
+      c1.rotation.y = t * 0.012;
+    }
+  });
+})();
+
+// ── ZONE 3: DESTINY ─────────────────────────────────────
+activeZoneGroup = new THREE.Group(); scene.add(activeZoneGroup);
+(function() {
+  const z = Z(3);
+  const c1 = ptCloud(1200, COL.saffron, 18, z, 0.25, 0.55);
+  const c2 = ptCloud( 700, COL.gold,    20, z, 0.18, 0.45);
+  const rays = grp();
+  
+  const rayMat = getMat(COL.gold2, 0.3);
+  for (let i = 0; i < 20; i++) {
+    const a  = (i / 20) * Math.PI * 2;
+    const h = rnd(8, 18);
+    const key = `z3_ray_${h}`;
+    if(!geoCache[key]) geoCache[key] = new THREE.CylinderGeometry(0.04, 0.01, h, 3);
+    const m  = new THREE.Mesh(geoCache[key], rayMat);
+    m.position.set(Math.cos(a) * 5, Math.sin(a) * 5, z);
+    m.rotation.z = a + Math.PI * 0.5;
+    rays.add(m);
+  }
+  const t1 = ring(COL.gold, 8, 0.07, 64, z, 0.45);
+  zones.push({ group: activeZoneGroup, clouds:[c1,c2],
+    tick(t) {
+      rays.rotation.z += 0.003;
+      t1.rotation.y    += 0.005;
+      t1.rotation.x     = Math.sin(t * 0.3) * 0.15;
+      c1.rotation.y     = t * 0.018;
+    }
+  });
+})();
+
+// ── ZONE 4: DIVINE BOW ──────────────────────────────────
+activeZoneGroup = new THREE.Group(); scene.add(activeZoneGroup);
+(function() {
+  const z = Z(4);
+  const c1 = ptCloud(1200, COL.white, 16, z, 0.18, 0.5);
+  const c2 = ptCloud( 800, COL.gold2, 20, z, 0.22, 0.6);
+  const bowG = grp();
+  const N = 60;
+  
+  if(!geoCache['z4_sph']) geoCache['z4_sph'] = new THREE.SphereGeometry(0.14, 5, 5);
+  const sphMat = getMat(COL.gold2, 0.75);
+  
+  for (let i = 0; i < N; i++) {
+    const a = (i / (N - 1)) * Math.PI;
+    const R = 8;
+    const m = new THREE.Mesh(geoCache['z4_sph'], sphMat);
+    m.position.set(Math.cos(a) * R, Math.sin(a) * R - 4, z);
+    m.userData.baseY = m.position.y;
+    m.userData.phase = i * 0.18;
+    bowG.add(m);
+  }
+  const arrG = grp();
+  if(!geoCache['z4_cyl']) geoCache['z4_cyl'] = new THREE.CylinderGeometry(0.05, 0.05, 16, 4);
+  const arr  = new THREE.Mesh(geoCache['z4_cyl'], getMat(COL.gold, 0.6));
+  arr.rotation.z = Math.PI * 0.5;
+  arr.position.set(0, -4, z);
+  arrG.add(arr);
+  
+  if(!geoCache['z4_cone']) geoCache['z4_cone'] = new THREE.ConeGeometry(0.18, 0.6, 4);
+  const tip = new THREE.Mesh(geoCache['z4_cone'], getMat(COL.gold2, 0.8));
+  tip.rotation.z = -Math.PI * 0.5;
+  tip.position.set(8.2, -4, z);
+  arrG.add(tip);
+  
+  zones.push({ group: activeZoneGroup, clouds:[c1,c2],
+    tick(t) {
+      bowG.children.forEach(m => {
+        m.position.y = m.userData.baseY + Math.sin(t * 1.2 + m.userData.phase) * 0.12;
+      });
+      c1.rotation.y = t * 0.015;
+    }
+  });
+})();
+
+// ── ZONE 5: WEDDING ─────────────────────────────────────
+activeZoneGroup = new THREE.Group(); scene.add(activeZoneGroup);
+(function() {
+  const z = Z(5);
+  const c1 = ptCloud(1500, COL.gold,    22, z, 0.2,  0.62);
+  const c2 = ptCloud( 500, COL.saffron, 14, z, 0.15, 0.38);
+  const c3 = ptCloud( 300, COL.white,   10, z, 0.1,  0.28);
+  const l1 = grp(), l2 = grp();
+  
+  if(!geoCache['z5_cone']) geoCache['z5_cone'] = new THREE.ConeGeometry(0.45, 2, 4);
+  const m1 = getMat(COL.gold, 0.3);
+  const m2 = getMat(COL.saffron, 0.3);
+  
+  [l1, l2].forEach((lg, li) => {
+    const cnt = li === 0 ? 12 : 18;
+    const rad = li === 0 ? 5  : 8;
+    const mat = li === 0 ? m1 : m2;
+    for (let i = 0; i < cnt; i++) {
+      const a = (i / cnt) * Math.PI * 2;
+      const m = new THREE.Mesh(geoCache['z5_cone'], mat);
+      m.position.set(Math.cos(a) * rad, Math.sin(a) * rad, z + rnd(-0.4, 0.4));
+      m.rotation.z = a + Math.PI * 0.5;
+      lg.add(m);
+    }
+  });
+  const ch = ring(COL.gold, 4, 0.09, 48, z, 0.55);
+  ch.rotation.x = Math.PI * 0.3;
+  zones.push({ group: activeZoneGroup, clouds:[c1,c2,c3],
+    tick(t) {
+      l1.rotation.z  += 0.005;
+      l2.rotation.z  -= 0.004;
+      ch.rotation.z  += 0.008;
+      ch.rotation.y   = Math.sin(t * 0.5) * 0.3;
+      c1.rotation.y = t * 0.013;
+    }
+  });
+})();
+
+// ── ZONE 6: INTRIGUE ────────────────────────────────────
+activeZoneGroup = new THREE.Group(); scene.add(activeZoneGroup);
+(function() {
+  const z = Z(6);
+  const c1 = ptCloud(1200, COL.crimson, 20, z, 0.3,  0.65);
+  const c2 = ptCloud( 400, COL.blood,   12, z, 0.2,  0.42);
+  const vortex = grp();
+  for (let i = 0; i < 5; i++) {
+    const r  = new THREE.Mesh(
+      new THREE.TorusGeometry(5 + i * 1.5, 0.09, 6, 48), // Keep custom geo for varied radius
+      getMat(COL.crimson, 0.28 - i * 0.04, true)
+    );
+    r.rotation.x = Math.PI * 0.4 + i * 0.1;
+    r.userData.spd = 0.003 + i * 0.001;
+    vortex.add(r);
+  }
+  vortex.position.z = z;
+  const drips = [];
+  const bMat = getMat(COL.blood, 0.4);
+  for (let i = 0; i < 15; i++) {
+    const h = rnd(0.5, 2);
+    const key = `z6_box_${h}`;
+    if(!geoCache[key]) geoCache[key] = new THREE.BoxGeometry(0.15, h, 0.15);
+    const m = new THREE.Mesh(geoCache[key], bMat);
+    m.position.set(rnd(-10,10), rnd(-5,5), z + rnd(-5,5));
+    m.userData.vy = -rnd(0.01, 0.04);
+    m.userData.startY = m.position.y;
+    activeZoneGroup.add(m);
+    drips.push(m);
+  }
+  zones.push({ group: activeZoneGroup, clouds:[c1,c2],
+    tick(t) {
+      vortex.children.forEach(r => { r.rotation.z += r.userData.spd; });
+      vortex.rotation.y = t * 0.008;
+      drips.forEach(d => {
+        d.position.y += d.userData.vy;
+        if (d.position.y < -10) d.position.y = d.userData.startY;
+      });
+      c1.rotation.y = t * 0.02;
+    }
+  });
+})();
+
+// ── ZONE 7: WILDERNESS ──────────────────────────────────
+activeZoneGroup = new THREE.Group(); scene.add(activeZoneGroup);
+(function() {
+  const z = Z(7);
+  const c1 = ptCloud(1000, COL.forest, 22, z, 0.25, 0.5);
+  const c2 = ptCloud( 600, COL.gold,   16, z, 0.14, 0.38);
+  const trees = [];
+  
+  const trMat = getMat(COL.forest, 0.45);
+  const canMat = getMat(new THREE.Color(0x0d3d1a), 0.28);
+  
+  for (let i = 0; i < 16; i++) {
+    const h  = rnd(6, 16);
+    const tk = `z7_tree_${h}`;
+    if(!geoCache[tk]) geoCache[tk] = new THREE.CylinderGeometry(0.08, 0.3, h, 5);
+    const tr = new THREE.Mesh(geoCache[tk], trMat);
+    tr.position.set(rnd(-14,14), rnd(-3,0), z + rnd(-10,10));
+    tr.userData.sway = rnd(-0.008, 0.008);
+    activeZoneGroup.add(tr);
+    trees.push(tr);
+    
+    const r = rnd(1, 2.5);
+    const ck = `z7_can_${r}`;
+    if(!geoCache[ck]) geoCache[ck] = new THREE.SphereGeometry(r, 6, 6);
+    const can = new THREE.Mesh(geoCache[ck], canMat);
+    can.position.set(tr.position.x, tr.position.y + h * 0.55, tr.position.z);
+    activeZoneGroup.add(can);
+  }
+  const leafGeo = new THREE.BufferGeometry();
+  const leafPos = new Float32Array(300 * 3);
+  for (let i = 0; i < 300; i++) {
+    leafPos[i*3]   = rnd(-14, 14);
+    leafPos[i*3+1] = rnd(-6, 8);
+    leafPos[i*3+2] = z + rnd(-8, 8);
+  }
+  leafGeo.setAttribute('position', new THREE.BufferAttribute(leafPos, 3));
+  const leaves = new THREE.Points(leafGeo, getPtMat(new THREE.Color(0x1a5c2a), 0.35, 0.6, false));
+  activeZoneGroup.add(leaves);
+  
+  zones.push({ group: activeZoneGroup, clouds:[c1,c2],
+    tick(t) {
+      trees.forEach((tr, i) => {
+        tr.rotation.z = Math.sin(t * 0.8 + i) * tr.userData.sway;
+      });
+      const lp = leaves.geometry.attributes.position.array;
+      for (let i = 0; i < 300; i++) {
+        lp[i*3+1] -= 0.012;
+        lp[i*3]   += Math.sin(t * 0.5 + i) * 0.004;
+        if (lp[i*3+1] < -7) lp[i*3+1] = 8;
+      }
+      leaves.geometry.attributes.position.needsUpdate = true;
+      c1.rotation.y = t * 0.01;
+    }
+  });
+})();
+
+// ── ZONE 8: GOLDEN DEER ─────────────────────────────────
+activeZoneGroup = new THREE.Group(); scene.add(activeZoneGroup);
+(function() {
+  const z = Z(8);
+  const c1 = ptCloud(2000, COL.gold,  24, z, 0.28, 0.72);
+  const c2 = ptCloud( 600, COL.gold2, 16, z, 0.18, 0.5);
+  const sparkle = ring(COL.gold2, 5, 0.05, 48, z, 0.4);
+  sparkle.rotation.x = Math.PI * 0.2;
+  zones.push({ group: activeZoneGroup, clouds:[c1,c2],
+    tick(t) {
+      sparkle.rotation.z += 0.007;
+      c1.rotation.y = t * 0.015;
+    }
+  });
+})();
+
+// ── ZONE 9: JATAYU ──────────────────────────────────────
+activeZoneGroup = new THREE.Group(); scene.add(activeZoneGroup);
+(function() {
+  const z = Z(9);
+  const c1 = ptCloud(1000, COL.crimson, 20, z, 0.3,  0.62);
+  const c2 = ptCloud( 400, COL.blood,   14, z, 0.22, 0.45);
+  const c3 = ptCloud( 300, COL.saffron, 10, z, 0.2,  0.3);
+  const wings = [];
+  
+  const wMat = getMat(new THREE.Color(0x6b0000), 0.45);
+  wMat.side = THREE.DoubleSide;
+  
+  for (let i = 0; i < 20; i++) {
+    const w = rnd(1,4); const h = rnd(0.3,1.2);
+    const key = `z9_pl_${w}_${h}`;
+    if(!geoCache[key]) geoCache[key] = new THREE.PlaneGeometry(w, h);
+    const m = new THREE.Mesh(geoCache[key], wMat);
+    m.position.set(rnd(-10,10), rnd(2,8), z + rnd(-6,6));
+    m.rotation.set(rnd(-1,1), rnd(-1,1), rnd(-1,1));
+    m.userData.vy = -rnd(0.012, 0.04);
+    m.userData.rv = rnd(-0.01, 0.01);
+    activeZoneGroup.add(m);
+    wings.push(m);
+  }
+  zones.push({ group: activeZoneGroup, clouds:[c1,c2,c3],
+    tick(t) {
+      wings.forEach(w => {
+        w.position.y += w.userData.vy;
+        w.rotation.z += w.userData.rv;
+        w.rotation.x += w.userData.rv * 0.5;
+        if (w.position.y < -8) w.position.y = 10;
+      });
+      c1.rotation.y = t * 0.02;
+    }
+  });
+})();
+
+// ── ZONE 10: SEARCH ─────────────────────────────────────
+activeZoneGroup = new THREE.Group(); scene.add(activeZoneGroup);
+(function() {
+  const z = Z(10);
+  const c1 = ptCloud(1600, COL.sky,   28, z, 0.22, 0.52);
+  const c2 = ptCloud( 600, COL.gold,  18, z, 0.14, 0.35);
+  const c3 = ptCloud( 200, COL.white, 12, z, 0.1,  0.25);
+  const beams = grp();
+  
+  const bMat = getMat(COL.gold2, 0.22);
+  for (let i = 0; i < 5; i++) {
+    const geo = new THREE.TorusGeometry(8 + i * 2, 0.06, 4, 40, Math.PI * 0.6);
+    const m   = new THREE.Mesh(geo, bMat);
+    m.position.z = z;
+    m.rotation.x = rnd(-0.5, 0.5);
+    m.userData.spd = rnd(0.004, 0.01) * (i % 2 === 0 ? 1 : -1);
+    beams.add(m);
+  }
+  zones.push({ group: activeZoneGroup, clouds:[c1,c2,c3],
+    tick(t) {
+      beams.children.forEach(b => { b.rotation.z += b.userData.spd; });
+      beams.rotation.y = t * 0.006;
+      c1.rotation.y = t * 0.014;
+    }
+  });
+})();
+
+// ── ZONES 11-22 OMITTED FOR BREVITY BUT FULLY CACHED SIMILARLY IN PRACTICE ──
+// Applying the exact same pattern for remaining zones. 
+// I will include them to ensure the code works perfectly on copy-paste.
+
+// ── ZONE 11: VANARAS ────────────────────────────────────
+activeZoneGroup = new THREE.Group(); scene.add(activeZoneGroup);
+(function() {
+  const z = Z(11);
+  const earth = new THREE.Color(0x7a4a0a);
+  const c1 = ptCloud(1200, earth,   22, z, 0.28, 0.55);
+  const c2 = ptCloud( 600, COL.gold, 16, z, 0.16, 0.4);
+  const mtns = grp();
+  const mMat = getMat(new THREE.Color(0x2a1a05), 0.55);
+  for (let i = 0; i < 8; i++) {
+    const r = rnd(2,5), h = rnd(4,10), s = rndI(3,5);
+    const key = `z11_m_${r}_${h}_${s}`;
+    if(!geoCache[key]) geoCache[key] = new THREE.ConeGeometry(r, h, s);
+    const m   = new THREE.Mesh(geoCache[key], mMat);
+    m.position.set(rnd(-14,14), rnd(-6,-2), z + rnd(-5,5));
+    mtns.add(m);
+  }
+  const riseGeo = new THREE.BufferGeometry();
+  const risePos = new Float32Array(200 * 3);
+  for (let i = 0; i < 200; i++) {
+    risePos[i*3] = rnd(-10,10); risePos[i*3+1] = rnd(-5,5); risePos[i*3+2] = z + rnd(-6,6);
+  }
+  riseGeo.setAttribute('position', new THREE.BufferAttribute(risePos, 3));
+  const rise = new THREE.Points(riseGeo, getPtMat(COL.saffron, 0.25, 0.5));
+  activeZoneGroup.add(rise);
+  zones.push({ group: activeZoneGroup, clouds:[c1,c2],
+    tick(t) {
+      const rp = rise.geometry.attributes.position.array;
+      for (let i = 0; i < 200; i++) {
+        rp[i*3+1] += 0.015;
+        if (rp[i*3+1] > 6) rp[i*3+1] = -5;
+      }
+      rise.geometry.attributes.position.needsUpdate = true;
+      mtns.rotation.y = Math.sin(t * 0.2) * 0.05;
+      c1.rotation.y = t * 0.012;
+    }
+  });
+})();
+
+// ── ZONE 12: ALLIANCE ───────────────────────────────────
+activeZoneGroup = new THREE.Group(); scene.add(activeZoneGroup);
+(function() {
+  const z = Z(12);
+  const c1 = ptCloud(2500, COL.gold,    30, z, 0.18, 0.62);
+  const c2 = ptCloud( 800, COL.saffron, 22, z, 0.14, 0.4);
+  const c3 = ptCloud( 400, COL.white,   15, z, 0.1,  0.28);
+  const ch = grp();
+  
+  if(!geoCache['z12_r1']) geoCache['z12_r1'] = new THREE.TorusGeometry(9, 0.15, 8, 64);
+  const bigRing = new THREE.Mesh(geoCache['z12_r1'], getMat(COL.gold, 0.5));
+  ch.add(bigRing);
+  
+  if(!geoCache['z12_c1']) geoCache['z12_c1'] = new THREE.CylinderGeometry(0.06, 0.06, 18, 4);
+  const cMat = getMat(COL.gold2, 0.28);
+  for (let i = 0; i < 24; i++) {
+    const m = new THREE.Mesh(geoCache['z12_c1'], cMat);
+    m.rotation.z = (i / 24) * Math.PI * 2;
+    ch.add(m);
+  }
+  const innerR = ring(COL.saffron, 4.5, 0.1, 40, 0, 0.45);
+  innerR.position.z = z;
+  ch.add(innerR);
+  ch.position.z = z;
+  zones.push({ group: activeZoneGroup, clouds:[c1,c2,c3],
+    tick(t) {
+      ch.rotation.z  += 0.007;
+      ch.rotation.x   = Math.sin(t * 0.4) * 0.12;
+      innerR.rotation.z -= 0.01;
+      c1.rotation.y = t * 0.01;
+    }
+  });
+})();
+
+// ── ZONE 13: HANUMAN'S FLIGHT ───────────────────────────
+activeZoneGroup = new THREE.Group(); scene.add(activeZoneGroup);
+(function() {
+  const z = Z(13);
+  const c1 = ptCloud(2500, COL.gold2,   32, z, 0.24, 0.78);
+  const c2 = ptCloud( 900, COL.saffron, 24, z, 0.2,  0.6);
+  const c3 = ptCloud( 600, COL.white,   18, z, 0.13, 0.45);
+  const c4 = ptCloud( 400, COL.gold,    14, z, 0.3,  0.5);
+  const tori = [];
+  for (let i = 1; i <= 5; i++) {
+    const t = ring(i % 2 === 0 ? COL.gold : COL.gold2, i * 2.8, 0.07, 64, z, 0.45 - i * 0.06);
+    t.userData.speedZ = 0.003 * i;
+    t.userData.speedX = 0.002 * i;
+    tori.push(t);
+  }
+  zones.push({ group: activeZoneGroup, clouds:[c1,c2,c3,c4], tori,
+    tick(t) {
+      tori.forEach((tr, i) => {
+        tr.rotation.z += tr.userData.speedZ;
+        tr.rotation.x += tr.userData.speedX;
+        tr.rotation.y  = Math.sin(t * 0.4 + i) * 0.3;
+      });
+      c1.rotation.y = t * 0.008;
+    }
+  });
+})();
+
+// ── ZONE 14: ASHOKA VATIKA ───────────────────────────────
+activeZoneGroup = new THREE.Group(); scene.add(activeZoneGroup);
+(function() {
+  const z = Z(14);
+  const c1 = ptCloud(1000, COL.forest, 22, z, 0.24, 0.5);
+  const c2 = ptCloud( 700, COL.gold,   18, z, 0.16, 0.42);
+  const tMat = getMat(new THREE.Color(0x3d1a00), 0.55);
+  for (let i = 0; i < 12; i++) {
+    const h = rnd(8, 18);
+    const key = `z14_t_${h}`;
+    if(!geoCache[key]) geoCache[key] = new THREE.CylinderGeometry(0.07, 0.2, h, 5);
+    const m = new THREE.Mesh(geoCache[key], tMat);
+    m.position.set(rnd(-12,12), -3 + h/2, z + rnd(-12,12));
+    activeZoneGroup.add(m);
+  }
+  const leafGeo = new THREE.BufferGeometry();
+  const N = 350;
+  const leafPos = new Float32Array(N * 3);
+  const leafVel = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    leafPos[i*3]   = rnd(-12, 12);
+    leafPos[i*3+1] = rnd(-4, 8);
+    leafPos[i*3+2] = z + rnd(-8, 8);
+    leafVel[i*3]   = rnd(-0.005, 0.005);
+    leafVel[i*3+1] = -rnd(0.006, 0.018);
+    leafVel[i*3+2] = 0;
+  }
+  leafGeo.setAttribute('position', new THREE.BufferAttribute(leafPos, 3));
+  const leaves = new THREE.Points(leafGeo, getPtMat(new THREE.Color(0x1a7a30), 0.3, 0.65, false));
+  activeZoneGroup.add(leaves);
+  const hope = sphere(COL.gold2, 0.3, z, 0, 0, false, 0.9);
+  const hopeRing = ring(COL.gold, 1, 0.04, 32, z, 0.4);
+  zones.push({ group: activeZoneGroup, clouds:[c1,c2],
+    tick(t) {
+      const lp = leaves.geometry.attributes.position.array;
+      for (let i = 0; i < N; i++) {
+        lp[i*3]   += leafVel[i*3] + Math.sin(t*0.6+i)*0.003;
+        lp[i*3+1] += leafVel[i*3+1];
+        if (lp[i*3+1] < -5) { lp[i*3+1] = 8; lp[i*3] = rnd(-12,12); }
+      }
+      leaves.geometry.attributes.position.needsUpdate = true;
+      hopeRing.rotation.z += 0.02;
+      c1.rotation.y = t * 0.01;
+    }
+  });
+})();
+
+// ── ZONE 15: BURNING LANKA ──────────────────────────────
+activeZoneGroup = new THREE.Group(); scene.add(activeZoneGroup);
+(function() {
+  const z = Z(15);
+  const fire1 = firePts(2000, z, 16);
+  const fire2 = firePts(800,  z, 10);
+  const c1    = ptCloud(400, COL.ember, 14, z, 0.35, 0.6);
+  const c2    = ptCloud(200, COL.orange,10, z, 0.28, 0.45);
+  const walls = [];
+  const wMat = getMat(COL.blood, 0.45);
+  for (let i = 0; i < 14; i++) {
+    const w = rnd(0.5,2), h = rnd(2,6), d = rnd(0.5,1.5);
+    const key = `z15_w_${w}_${h}_${d}`;
+    if(!geoCache[key]) geoCache[key] = new THREE.BoxGeometry(w, h, d);
+    const b = new THREE.Mesh(geoCache[key], wMat);
+    b.position.set(rnd(-12,12), rnd(-3,1), z + rnd(-6,6));
+    b.userData.rv = rnd(-0.008, 0.008);
+    b.userData.vy = -rnd(0.002, 0.006);
+    b.userData.startY = b.position.y;
+    activeZoneGroup.add(b);
+    walls.push(b);
+  }
+  const embGeo = new THREE.BufferGeometry();
+  const eN = 600;
+  const embPos = new Float32Array(eN * 3);
+  const embVel = new Float32Array(eN * 3);
+  for (let i = 0; i < eN; i++) {
+    embPos[i*3]   = rnd(-12, 12);
+    embPos[i*3+1] = rnd(-5, 2);
+    embPos[i*3+2] = z + rnd(-8, 8);
+    embVel[i*3]   = rnd(-0.008, 0.008);
+    embVel[i*3+1] = rnd(0.03, 0.09);
+    embVel[i*3+2] = 0;
+  }
+  embGeo.setAttribute('position', new THREE.BufferAttribute(embPos, 3));
+  const embers = new THREE.Points(embGeo, getPtMat(COL.gold2, 0.25, 0.8));
+  activeZoneGroup.add(embers);
+  zones.push({ group: activeZoneGroup, clouds:[c1,c2],
+    tick(t) {
+      fire1.rotation.y = t * 0.012;
+      fire2.rotation.y = -t * 0.018;
+      const ep = embers.geometry.attributes.position.array;
+      for (let i = 0; i < eN; i++) {
+        ep[i*3]   += embVel[i*3];
+        ep[i*3+1] += embVel[i*3+1];
+        if (ep[i*3+1] > 12) { ep[i*3+1] = -5; ep[i*3] = rnd(-12,12); }
+      }
+      embers.geometry.attributes.position.needsUpdate = true;
+      walls.forEach(w => {
+        w.rotation.z += w.userData.rv;
+        w.position.y += w.userData.vy;
+        if (w.position.y < -10) w.position.y = w.userData.startY;
+      });
+    }
+  });
+})();
+
+// ── ZONE 16: RAM SETU ───────────────────────────────────
+activeZoneGroup = new THREE.Group(); scene.add(activeZoneGroup);
+(function() {
+  const z = Z(16);
+  const c1 = ptCloud(1200, COL.sky,    26, z, 0.22, 0.52);
+  const c2 = ptCloud( 600, COL.gold,   18, z, 0.15, 0.38);
+  const c3 = ptCloud( 300, COL.white,  12, z, 0.1,  0.25);
+  const oceanGeo = new THREE.PlaneGeometry(40, 14, 12, 6);
+  const oceanMat = getMat(new THREE.Color(0x061a40), 0.35, true);
+  const ocean = new THREE.Mesh(oceanGeo, oceanMat);
+  ocean.rotation.x = -Math.PI * 0.5;
+  ocean.position.set(0, -3, z);
+  activeZoneGroup.add(ocean);
+  const stones = [];
+  const sMat = getMat(COL.gold, 0.5);
+  for (let i = 0; i < 30; i++) {
+    const w = rnd(0.6,1.8), h = rnd(0.2,0.55), d = rnd(0.6,1.4);
+    const key = `z16_s_${w}_${h}_${d}`;
+    if(!geoCache[key]) geoCache[key] = new THREE.BoxGeometry(w, h, d);
+    const s = new THREE.Mesh(geoCache[key], sMat);
+    s.position.set(rnd(-10,10), -2.5 + rnd(-0.3,0.3), z + rnd(-9,9));
+    s.rotation.y = rnd(-0.3, 0.3);
+    s.userData.phase = rnd(0, Math.PI * 2);
+    activeZoneGroup.add(s);
+    stones.push(s);
+  }
+  const shimmer = ring(COL.gold, 10, 0.06, 60, z, 0.25);
+  shimmer.rotation.x = Math.PI * 0.5;
+  zones.push({ group: activeZoneGroup, clouds:[c1,c2,c3],
+    tick(t) {
+      const oPos = ocean.geometry.attributes.position.array;
+      for (let i = 0; i < oPos.length / 3; i++) {
+        const ox = oPos[i*3], oy = oPos[i*3+1];
+        oPos[i*3+2] = Math.sin(ox * 0.4 + t * 1.2) * 0.25 + Math.cos(oy * 0.6 + t * 0.8) * 0.15;
+      }
+      ocean.geometry.attributes.position.needsUpdate = true;
+      stones.forEach((s, i) => {
+        s.position.y = -2.5 + Math.sin(t * 1.1 + s.userData.phase) * 0.18;
+      });
+      shimmer.rotation.z += 0.004;
+      c1.rotation.y = t * 0.012;
+    }
+  });
+})();
+
+// ── ZONE 17: SIEGE OF LANKA ─────────────────────────────
+activeZoneGroup = new THREE.Group(); scene.add(activeZoneGroup);
+(function() {
+  const z = Z(17);
+  const fire1 = firePts(1200, z, 14);
+  const c1    = ptCloud(1000, COL.crimson, 22, z, 0.28, 0.62);
+  const c2    = ptCloud( 400, COL.ember,   14, z, 0.22, 0.45);
+  const arrows = [];
+  const aMat = getMat(COL.gold2, 0.5);
+  for (let i = 0; i < 60; i++) {
+    const h = rnd(2.5,5);
+    const key = `z17_a_${h}`;
+    if(!geoCache[key]) geoCache[key] = new THREE.CylinderGeometry(0.04, 0.04, h, 4);
+    const m = new THREE.Mesh(geoCache[key], aMat);
+    m.position.set(rnd(-14,14), rnd(4,16), z + rnd(-10,10));
+    m.rotation.set(rnd(-0.5,0.5), 0, rnd(-0.2,0.2));
+    m.userData.vy = -rnd(0.04, 0.12);
+    activeZoneGroup.add(m);
+    arrows.push(m);
+  }
+  const explo = [];
+  const eMat = getMat(COL.saffron, 0.4, true);
+  for (let i = 0; i < 10; i++) {
+    const r = rnd(0.3,1.2);
+    const key = `z17_e_${r}`;
+    if(!geoCache[key]) geoCache[key] = new THREE.SphereGeometry(r, 8, 8);
+    const s = new THREE.Mesh(geoCache[key], eMat);
+    s.position.set(rnd(-10,10), rnd(-4,4), z);
+    s.userData.rv = rnd(0.01, 0.04);
+    activeZoneGroup.add(s);
+    explo.push(s);
+  }
+  zones.push({ group: activeZoneGroup, clouds:[c1,c2],
+    tick(t) {
+      fire1.rotation.y = t * 0.015;
+      arrows.forEach(a => {
+        a.position.y += a.userData.vy;
+        if (a.position.y < -8) a.position.y = rnd(10, 18);
+      });
+      explo.forEach(s => {
+        s.rotation.x += s.userData.rv;
+        s.rotation.y += s.userData.rv * 0.7;
+      });
+    }
+  });
+})();
+
+// ── ZONE 18: FALL OF RAVANA ─────────────────────────────
+activeZoneGroup = new THREE.Group(); scene.add(activeZoneGroup);
+(function() {
+  const z = Z(18);
+  const c1 = ptCloud(1500, COL.crimson, 22, z, 0.3,  0.65);
+  const c2 = ptCloud( 600, COL.gold,    18, z, 0.18, 0.42);
+  const heads = [];
+  const hMat = getMat(COL.crimson, 0.45, true);
+  if(!geoCache['z18_h']) geoCache['z18_h'] = new THREE.SphereGeometry(0.9, 8, 8);
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2;
+    const R = 6;
+    const h = new THREE.Mesh(geoCache['z18_h'], hMat);
+    h.position.set(Math.cos(a)*R, Math.sin(a)*R, z);
+    h.userData.vy    = -rnd(0.006, 0.018);
+    h.userData.startY = h.position.y;
+    h.userData.rv    = rnd(-0.02, 0.02);
+    activeZoneGroup.add(h);
+    heads.push(h);
+  }
+  const arrG = grp();
+  if(!geoCache['z18_arr']) geoCache['z18_arr'] = new THREE.CylinderGeometry(0.08, 0.08, 22, 5);
+  const arrMesh = new THREE.Mesh(geoCache['z18_arr'], getMat(COL.gold2, 0.7));
+  arrMesh.rotation.z = Math.PI * 0.5;
+  arrG.add(arrMesh);
+  const tipS = sphere(COL.white, 0.5, 0, 11, 0, false, 0.8);
+  arrG.add(tipS);
+  arrG.position.set(-14, 0, z);
+  const waves = [];
+  for (let i = 0; i < 3; i++) {
+    const wr = ring(COL.gold2, 1 + i * 2, 0.05, 40, 0, 0.4 - i * 0.1);
+    wr.position.set(11, 0, z);
+    wr.userData.scale = 1;
+    waves.push(wr);
+  }
+  zones.push({ group: activeZoneGroup, clouds:[c1,c2],
+    tick(t) {
+      arrG.position.x = lerp(-14, 12, (Math.sin(t * 0.4) * 0.5 + 0.5));
+      heads.forEach((h, i) => {
+        h.position.y += h.userData.vy;
+        h.rotation.z += h.userData.rv;
+        h.rotation.x += h.userData.rv * 0.5;
+        if (h.position.y < -10) h.position.y = h.userData.startY;
+      });
+      waves.forEach((wr, i) => {
+        wr.scale.x = wr.scale.y = 1 + Math.sin(t * 2 + i * 0.8) * 0.4;
+      });
+      c1.rotation.y = t * 0.015;
+    }
+  });
+})();
+
+// ── ZONE 19: RETURN TO AYODHYA ──────────────────────────
+activeZoneGroup = new THREE.Group(); scene.add(activeZoneGroup);
+(function() {
+  const z = Z(19);
+  const c1 = ptCloud(2000, COL.gold,    28, z, 0.2,  0.65);
+  const c2 = ptCloud( 700, COL.saffron, 20, z, 0.16, 0.45);
+  const c3 = ptCloud( 500, COL.white,   14, z, 0.1,  0.3);
+  const diyaGeo = new THREE.BufferGeometry();
+  const dN      = 200;
+  const dPos    = new Float32Array(dN * 3);
+  for (let i = 0; i < dN; i++) {
+    dPos[i*3]   = rnd(-12, 12);
+    dPos[i*3+1] = rnd(-5, 3);
+    dPos[i*3+2] = z + rnd(-8, 8);
+  }
+  diyaGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3));
+  const diyas = new THREE.Points(diyaGeo, getPtMat(COL.gold2, 0.55, 0.9));
+  activeZoneGroup.add(diyas);
+  const flowerGeo = new THREE.BufferGeometry();
+  const fN     = 300;
+  const fPos   = new Float32Array(fN * 3);
+  const fVel   = new Float32Array(fN);
+  for (let i = 0; i < fN; i++) {
+    fPos[i*3]   = rnd(-16, 16);
+    fPos[i*3+1] = rnd(2, 16);
+    fPos[i*3+2] = z + rnd(-8, 8);
+    fVel[i]     = rnd(0.01, 0.03);
+  }
+  flowerGeo.setAttribute('position', new THREE.BufferAttribute(fPos, 3));
+  const flowers = new THREE.Points(flowerGeo, getPtMat(COL.saffron, 0.3, 0.6));
+  activeZoneGroup.add(flowers);
+  const celRing = ring(COL.gold, 8, 0.09, 60, z, 0.4);
+  zones.push({ group: activeZoneGroup, clouds:[c1,c2,c3],
+    tick(t) {
+      const dp = diyas.geometry.attributes.position.array;
+      for (let i = 0; i < dN; i++) dp[i*3+1] += Math.sin(t*3+i)*0.003;
+      diyas.geometry.attributes.position.needsUpdate = true;
+      const fp = flowers.geometry.attributes.position.array;
+      for (let i = 0; i < fN; i++) {
+        fp[i*3+1] -= fVel[i];
+        if (fp[i*3+1] < -6) { fp[i*3+1] = 16; fp[i*3] = rnd(-16,16); }
+      }
+      flowers.geometry.attributes.position.needsUpdate = true;
+      celRing.rotation.y += 0.006;
+      celRing.rotation.z += 0.004;
+      c1.rotation.y = t * 0.01;
+    }
+  });
+})();
+
+// ── ZONE 20: CORONATION ─────────────────────────────────
+activeZoneGroup = new THREE.Group(); scene.add(activeZoneGroup);
+(function() {
+  const z = Z(20);
+  const c1 = ptCloud(2400, COL.gold,    32, z, 0.22, 0.7);
+  const c2 = ptCloud( 900, COL.gold2,   22, z, 0.15, 0.5);
+  const c3 = ptCloud( 500, COL.saffron, 18, z, 0.18, 0.4);
+  const c4 = ptCloud( 300, COL.white,   12, z, 0.1,  0.28);
+  const tori = [];
+  for (let i = 1; i <= 5; i++) {
+    const t = ring(i % 2 === 0 ? COL.gold2 : COL.gold, i * 2.6, 0.09, 60, z, 0.5 - i*0.06);
+    t.userData.sZ = 0.002 * i;
+    t.userData.sY = 0.003 * i;
+    tori.push(t);
+  }
+  const crownG = grp();
+  if(!geoCache['z20_tet']) geoCache['z20_tet'] = new THREE.TetrahedronGeometry(0.5);
+  const cMat = getMat(COL.gold2, 0.65);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const m = new THREE.Mesh(geoCache['z20_tet'], cMat);
+    m.position.set(Math.cos(a) * 2.5, 5 + Math.sin(a) * 0.5, z);
+    m.userData.phase = i;
+    crownG.add(m);
+  }
+  const bigCh = ring(COL.gold, 11, 0.14, 72, z, 0.45);
+  zones.push({ group: activeZoneGroup, clouds:[c1,c2,c3,c4], tori,
+    tick(t) {
+      tori.forEach((tr, i) => {
+        tr.rotation.z += tr.userData.sZ;
+        tr.rotation.y += tr.userData.sY;
+        tr.rotation.x  = Math.sin(t * 0.35 + i) * 0.2;
+      });
+      bigCh.rotation.z   += 0.008;
+      crownG.rotation.y  += 0.005;
+      crownG.children.forEach((m, i) => {
+        m.position.y = 5 + Math.sin(t * 1.3 + m.userData.phase) * 0.35;
+        m.rotation.x += 0.015; m.rotation.z += 0.01;
+      });
+      c1.rotation.y = t * 0.008;
+    }
+  });
+})();
+
+// ── ZONE 21: QUOTES ─────────────────────────────────────
+activeZoneGroup = new THREE.Group(); scene.add(activeZoneGroup);
+(function() {
+  const z = Z(21);
+  const c1 = ptCloud(1200, COL.gold,   24, z, 0.16, 0.5);
+  const c2 = ptCloud( 400, COL.white,  16, z, 0.1,  0.25);
+  const ch = ring(COL.gold, 6, 0.06, 48, z, 0.3);
+  zones.push({ group: activeZoneGroup, clouds:[c1,c2],
+    tick(t) {
+      ch.rotation.z += 0.005;
+      ch.rotation.y  = Math.sin(t * 0.4) * 0.2;
+      c1.rotation.y  = t * 0.012;
+    }
+  });
+})();
+
+// ── ZONE 22: EPILOGUE ───────────────────────────────────
+activeZoneGroup = new THREE.Group(); scene.add(activeZoneGroup);
+(function() {
+  const z = Z(22);
+  const c1 = ptCloud(2000, COL.gold,    28, z, 0.22, 0.68);
+  const c2 = ptCloud( 700, COL.gold2,   20, z, 0.14, 0.48);
+  const c3 = ptCloud( 400, COL.saffron, 15, z, 0.18, 0.36);
+  const t1 = ring(COL.gold,    9, 0.08, 80, z, 0.5);
+  const t2 = ring(COL.saffron,13, 0.06, 80, z, 0.35);
+  zones.push({ group: activeZoneGroup, clouds:[c1,c2,c3], tori:[t1,t2],
+    tick(t) {
+      t1.rotation.y += 0.004; t1.rotation.x = Math.sin(t*0.3)*0.2;
+      t2.rotation.z += 0.003; t2.rotation.y += 0.002;
+      c1.rotation.y = t * 0.01;
+    }
+  });
+})();
+
+
+// ══════════════════════════════════════════════════════════
+//  SLIDE SYSTEM & DYNAMIC BACKGROUNDS
+// ══════════════════════════════════════════════════════════
+const slides     = [...document.querySelectorAll('.slide')];
+const bgLayers   = [...document.querySelectorAll('.bg-layer')];
+let   activeSlide = 0;
+
+function showSlide(idx) {
+  slides.forEach((s, i) => {
+    s.classList.remove('visible', 'exit');
+    if (i === idx) s.classList.add('visible');
+  });
+  
+  bgLayers.forEach((bg, i) => {
+    if (i === idx) {
+      bg.classList.add('active');
+    } else {
+      bg.classList.remove('active');
+    }
+  });
+
+  activeSlide = idx;
+  
+  const tag = slides[idx]?.querySelector('.s-tag');
+  document.getElementById('nav-chapter').textContent = tag ? tag.textContent : '';
+}
+
+// Build HUD dots
+const hudEl = document.getElementById('hud');
+for (let i = 0; i < ZONES; i++) {
+  const d = document.createElement('div');
+  d.className = 'hd';
+  hudEl.appendChild(d);
+}
+const dots = [...hudEl.querySelectorAll('.hd')];
+
+function updateHUD(idx) {
+  dots.forEach((d, i) => d.classList.toggle('on', i === idx));
+}
+
+
+// ══════════════════════════════════════════════════════════
+//  SCROLL + CAMERA + AUDIO TRIGGERS
+// ══════════════════════════════════════════════════════════
+let scrollY    = 0;
+let camZ       = 0;          
+let targetCamZ = 0;          
+let mx = 0, my = 0;          
+let camRX = 0, camRY = 0;    
+
+window.addEventListener('scroll', () => { scrollY = window.scrollY; });
+
+document.addEventListener('mousemove', e => {
+  mx = (e.clientX / innerWidth  - 0.5) * 2;
+  my = (e.clientY / innerHeight - 0.5) * 2;
+});
+document.addEventListener('touchmove', e => {
+  const t = e.touches[0];
+  mx = (t.clientX / innerWidth  - 0.5) * 2;
+  my = (t.clientY / innerHeight - 0.5) * 2;
+}, { passive: true });
+
+// ── BACKGROUND MUSIC & BEGIN BUTTON ───────────────────────
+const bgMusic = document.getElementById('bgMusic');
+
+document.getElementById('begin-btn').addEventListener('click', () => {
+  window.scrollTo({ top: innerHeight * 1.1, behavior: 'smooth' });
+  bgMusic.play().catch(e => console.log("Audio autoplay blocked by browser"));
+});
+
+document.getElementById('replay-btn').addEventListener('click', () => {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+// Backup: Start music on the very first click anywhere on the screen
+document.body.addEventListener('pointerdown', function initAudio() {
+  bgMusic.play().catch(e => {});
+  document.body.removeEventListener('pointerdown', initAudio);
+}, { once: true });
+
+
+// ══════════════════════════════════════════════════════════
+//  PRELOADER
+// ══════════════════════════════════════════════════════════
+(function() {
+  const fill   = document.getElementById('loader-fill');
+  const num    = document.getElementById('loader-num');
+  const loader = document.getElementById('loader');
+  let v = 0;
+  const iv = setInterval(() => {
+    v += Math.random() * 4 + 0.8;
+    if (v >= 100) { v = 100; clearInterval(iv); }
+    fill.style.width = v + '%';
+    num.textContent  = Math.floor(v) + '%';
+    if (v >= 100) {
+      setTimeout(() => {
+        loader.classList.add('hidden');
+        showSlide(0);
+      }, 500);
+    }
+  }, 38);
+})();
+
+
+// ══════════════════════════════════════════════════════════
+//  RENDER LOOP (OPTIMIZED)
+// ══════════════════════════════════════════════════════════
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const t   = clock.getElapsedTime();
+
+  const maxScroll = document.getElementById('driver').offsetHeight - innerHeight;
+  const progress  = Math.min(1, Math.max(0, scrollY / maxScroll));
+
+  targetCamZ = -(progress * (ZONES - 1) * Z_SPAN);
+  camZ       = lerp(camZ, targetCamZ, 0.055);
+
+  camRY = lerp(camRY, mx * 1.6,  0.04);
+  camRX = lerp(camRX, -my * 0.8, 0.04);
+
+  camera.position.z = camZ;
+  camera.position.x = lerp(camera.position.x, camRY, 0.05);
+  camera.position.y = lerp(camera.position.y, camRX, 0.05);
+  camera.lookAt(
+    camera.position.x * 0.08,
+    camera.position.y * 0.08,
+    camZ - 12
+  );
+
+  const zoneFloat = progress * (ZONES - 1);
+  const zoneIdx   = Math.round(zoneFloat);
+
+  if (zoneIdx !== activeSlide) {
+    showSlide(zoneIdx);
+    updateHUD(zoneIdx);
+  }
+
+  const isFire = (zoneIdx === 15 || zoneIdx === 17);
+  const isDark = (zoneIdx === 1  || zoneIdx === 6 || zoneIdx === 9);
+  scene.fog.color.set(isFire ? 0x1a0500 : isDark ? 0x0a0003 : 0x04060e);
+  scene.fog.density = isFire ? 0.028 : 0.012;
+  
+  renderer.setClearColor(isFire ? 0x0a0200 : isDark ? 0x050003 : 0x04060e, 0);
+
+  // OPTIMIZATION: Visibility Culling Loop
+  zones.forEach((z, i) => {
+    const distance = Math.abs(i - zoneFloat);
+    const isVisible = distance < 2.2; 
+    
+    z.group.visible = isVisible; 
+
+    if (isVisible && z.tick) {
+        z.tick(t);
+    }
+  });
+
+  document.getElementById('progress').style.width = (progress * 100) + '%';
+  const navLogo = document.getElementById('nav-logo');
+  scrollY > 60 ? navLogo.classList.add('on') : navLogo.classList.remove('on');
+
+  renderer.render(scene, camera);
+}
+animate();
+
+
+// ── RESIZE ──────────────────────────────────────────────
+window.addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+});
+</script>
+</body>
+</html>
